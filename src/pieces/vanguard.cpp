@@ -1,6 +1,9 @@
 /* The vanguard class file */
 
+#ifndef PIECES
+#define PIECES
 #include "pieces.cpp"
+#endif
 
 class Vanguard : public Piece {
 

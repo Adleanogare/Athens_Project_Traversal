@@ -3,6 +3,10 @@
 #define N 10 /* The basic board size */
 
 #include "tools.cpp"
+#include "pieces/pieces.cpp"
+#include "pieces/sentinel.cpp"
+#include "pieces/explorer.cpp"
+#include "pieces/vanguard.cpp"
 
 #include <cstdlib> // TODO : Might need to change later with an home made random function
 #include <ctime> /* Time to work */

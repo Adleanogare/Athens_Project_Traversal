@@ -1,5 +1,10 @@
 /* The general piece class file */
 
+#ifndef PIECES
+#define PIECES
+// Contents of header
+#endif
+
 #include <string>
 
 class Piece {

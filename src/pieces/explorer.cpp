@@ -1,6 +1,9 @@
 /* The explorer class file */
 
+#ifndef PIECES
+#define PIECES
 #include "pieces.cpp"
+#endif
 
 class Explorer : public Piece {
 
