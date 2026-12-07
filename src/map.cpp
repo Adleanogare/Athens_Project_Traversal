@@ -11,11 +11,12 @@
 #include <cstdlib> // TODO : Might need to change later with an home made random function
 #include <ctime> /* Time to work */
 #include <stdexcept>
+#include <iostream>
 
 class Map {
     int board_size;
     int** board_height; /* We will take 0 as the minimum height */
-    char** pieces; /* Might be changed later to a piece type (first change done) */
+    Piece** pieces; /* Might be changed later to a piece type (first change done) */
 
 public:
     Map(int = N);
@@ -40,13 +41,13 @@ public:
 Map::Map(int size) {
     board_size = size;
     board_height = new int*[size]();
-    pieces = new char*[size]();
+    pieces = new Piece*[size]();
     for (int i = 0; i < size; i++) {
         board_height[i] = new int[size]();
-        pieces[i] = new char[size]();
+        pieces[i] = new Piece[size]();
         for (int j = 0; j < size; j++) {
             board_height[i][j] = -1; //not valid
-            pieces[i][j] = ' ';
+            pieces[i][j] = Piece("Void", ' ', -1, -1, "Not a piece");
         }
     }
 };
@@ -89,17 +90,17 @@ void Map::invalid_change() {
     for (int i = 0; i < size; i++) {
         for (int j = 0; j < size; j++) {
             if (this->board_height[i][j] < 0) {
-                pieces[i][j] = 'X';
+                pieces[i][j].set_model('X');
             } else if (i > 0 && absolute(this->board_height[i][j] - this->board_height[i-1][j]) > 2) { /* Using lazy check for and */
-                pieces[i][j] = 'W';
+                pieces[i][j].set_model('W');
             } else if (i < size-1 && absolute(this->board_height[i][j] - this->board_height[i+1][j]) > 2) { /* Using lazy check for and */
-                pieces[i][j] = 'S';
+                pieces[i][j].set_model('S');
             } else if (j > 0 && absolute(this->board_height[i][j] - this->board_height[i][j-1]) > 2) { /* Using lazy check for and */
-                pieces[i][j] = 'Q';
+                pieces[i][j].set_model('A');
             } else if (j < size-1 && absolute(this->board_height[i][j] - this->board_height[i][j+1]) > 2) { /* Using lazy check for and */
-                pieces[i][j] = 'D';
+                pieces[i][j].set_model('D');
             } else {
-                pieces[i][j] = ' ';
+                pieces[i][j].set_model(' ');
             }
         }
     }
@@ -253,6 +254,52 @@ Map Map::desc_sym(bool top_right_over) {
 
 Map Map::cross_sym() {
     return this->asc_sym().desc_sym(false);
+}
+
+char* Map::to_string() {
+    /* In the form of :
+    |---|'\n' : 1 '|' + '---|'*size + 1 '\n' for a line 
+    |# 1|'\n' : * 1 + line*2
+    |---|'\0' + 1 '\0'
+
+    Assuming a bounded height of 9, else height will overflow with other ascii characters.
+    */
+
+    int size = this->board_size;
+    int size_M = (1+2*size);
+    int size_N = 2 * size_M; 
+
+    char* map_str = new char[size_N*size_M]();
+
+    for (int i = 0; i < size; i++) {
+        map_str[size_N*(2*i+1)] = '|';
+        map_str[size_N*(2*(i+1))] = '|';
+        map_str[size_N*(2*i+1)-1] = '\n';
+        map_str[size_N*(2*(i+1))-1] = '\n';
+        map_str[1+4*i + size_N*(size_M - 1)] = '-';
+        map_str[2+4*i + size_N*(size_M - 1)] = '-';
+        map_str[3+4*i + size_N*(size_M - 1)] = '-';
+        map_str[4+4*i + size_N*(size_M - 1)] = '|';
+        for (int j = 0; j < size; j++) {
+            map_str[1+4*j + size_N*2*i] = '-';
+            map_str[2+4*j + size_N*2*i] = '-';
+            map_str[3+4*j + size_N*2*i] = '-';
+            map_str[4+4*j + size_N*2*i] = '|';
+            map_str[1+4*j + size_N*(2*i+1)] = pieces[i][j].get_model();
+            map_str[2+4*j + size_N*(2*i+1)] = ' ';
+            map_str[3+4*j + size_N*(2*i+1)] = this->board_height[i][j] + 48; // In ascii '0' = 0 + 48
+            map_str[4+4*j + size_N*(2*i+1)] = '|';
+        }
+    }
+
+    map_str[0] = '|';
+    map_str[size_N*size_M-1] = '\0';
+
+    return map_str;
+}
+
+void Map::show() {
+    std::cout << this->to_string() << std::endl;
 }
 
 /* EOF */
