@@ -19,10 +19,32 @@ int menu(std::string menu_name = "Debug", std::string* options = nullptr, int n 
     return output;
 }
 
+
 void show_rulebook() {
     std::cout << "See on https://www.traversalgame.com/rules" << std::endl;
     return;
 }
+
+/* In pseudo code for now
+void main_loop(map) {
+    turn_of_player = ?
+    player_x_AI = ?
+    player_y_AI = ?
+    
+    winner = -1
+
+    while(winner = -1) {
+        get a list of playable piece
+        select playable piece
+        move the piece in a valid position
+        compute dmg if needed
+        apply special rule
+        update everything
+
+        winner = winner?();
+    }
+}
+*/
 
 int main() {
 
