@@ -19,6 +19,11 @@ int menu(std::string menu_name = "Debug", std::string* options = nullptr, int n 
     return output;
 }
 
+void show_rulebook() {
+    std::cout << "See on https://www.traversalgame.com/rules" << std::endl;
+    return;
+}
+
 int main() {
 
     std::string starter_menu[3] = {"Start a game","Rulebook","Exit"};
