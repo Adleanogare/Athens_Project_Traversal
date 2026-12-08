@@ -11,6 +11,7 @@ public:
     Vanguard();
     ~Vanguard();
     virtual bool is_vanguard();
+    virtual bool is_void();
 };
 
 Vanguard::Vanguard() {
@@ -24,5 +25,7 @@ Vanguard::Vanguard() {
 Vanguard::~Vanguard() {}
 
 bool Vanguard::is_vanguard() { return true; }
+
+bool Vanguard::is_void() { return false; }
 
 /* EOF */

@@ -31,6 +31,7 @@ public:
     virtual bool is_explorer();
     virtual bool is_sentinel();
     virtual bool is_vanguard();
+    virtual bool is_void();
 };
 
 Piece::Piece(std::string name, char model, int base_mvt, int base_pwr, std::string special_rule) {
@@ -72,5 +73,7 @@ bool Piece::is_explorer() { return false; }
 bool Piece::is_sentinel() { return false; }
 
 bool Piece::is_vanguard() { return false; }
+
+bool Piece::is_void() { return true; }
 
 /* EOF */

@@ -8,4 +8,25 @@ T absolute (T a) {
 } /* For fun if we decide to have height in some random comparable to number type */
 
 
+void add_height(int** matrix, int n, int height) {
+    /* Add a constant height to a n by n matrix */
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            matrix[i][j] += height;
+        }
+    }
+}
+
+
+void min_matrix(int** m1, int** m2, int n) {
+    /* m1(i,j) <- min(m1(i,j), m2(i,j)) for matrix of size n by n */
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            if (m1[i][j] > m2[i][j]) {
+                m1[i][j] = m2[i][j];
+            }
+        }
+    }
+}
+
 /* EOF */

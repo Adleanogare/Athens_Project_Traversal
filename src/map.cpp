@@ -36,6 +36,7 @@ public:
     char* to_string();
     void show();
     void invalid_change();
+    int** valid_movement(int,int,int,int,int); /* Starting position of the piece */
 };
 
 Map::Map(int size) {
@@ -300,6 +301,120 @@ char* Map::to_string() {
 
 void Map::show() {
     std::cout << this->to_string() << std::endl;
+}
+
+int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left) {
+    /* for a piece in position (x,y) 
+    *  return a map like object with :
+    *  MAX_INT >= board_size if it can't atteign a position
+    *  min movement need to go to a a,b postion
+    */
+    int size = this->board_size;
+    int** valid_mov = new int*[size]();
+    for (int i = 0; i < size; i++) {
+        valid_mov[i] = new int[size]();
+        for (int j = 0; j < size; j++) {
+            valid_mov[i][j] = size; //not valid
+        }
+    }
+
+    if (move_left > 0) {
+
+        int** valid_mov_explorer = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        int** valid_mov_right;
+        int** valid_mov_left;
+        int** valid_mov_up;
+        int** valid_mov_down;
+
+        if (x+1 < size && (start_x != x+1 || start_y != y) && this->pieces[y][x+1].is_void()) {
+            int height_diff = abs(this->board_height[y][x]-this->board_height[y][x+1]);
+            if (height_diff <= 2 && height_diff+1 <= move_left) {
+                valid_mov[y][x+1] = height_diff+1;
+                valid_mov_right = valid_movement(start_x, start_y, x+1, y, move_left-1-height_diff);
+                valid_mov_right[y][x] = 0;
+                add_height(valid_mov_right, size, height_diff+1);
+            } else {
+                valid_mov_right = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+            }
+        } else {
+            valid_mov_right = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        }
+
+        if (x-1 >= 0 && (start_x != x-1 || start_y != y) && this->pieces[y][x-1].is_void()) {
+            int height_diff = abs(this->board_height[y][x]-this->board_height[y][x-1]);
+            if (height_diff <= 2 && height_diff+1 <= move_left) {
+                valid_mov[y][x-1] = height_diff+1;
+                valid_mov_left = valid_movement(start_x, start_y, x-1, y, move_left-1-height_diff);
+                valid_mov_left[y][x] = 0;
+                add_height(valid_mov_left, size, height_diff+1);
+            } else {
+                valid_mov_left = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+            }
+        } else {
+            valid_mov_left = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        }
+        
+        if (y+1 < size && (start_x != x || start_y != y+1) && this->pieces[y+1][x].is_void()) {
+            int height_diff = abs(this->board_height[y][x]-this->board_height[y+1][x]);
+            if (height_diff <= 2 && height_diff+1 <= move_left) {
+                valid_mov[y+1][x] = height_diff+1;
+                valid_mov_down = valid_movement(start_x, start_y, x, y+1, move_left-1-height_diff);
+                valid_mov_down[y][x] = 0;
+                add_height(valid_mov_down, size, height_diff+1);
+            } else {
+                valid_mov_down = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+            }
+        } else {
+            valid_mov_down = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        }
+
+        if (y-1 >= 0 && (start_x != x || start_y != y-1) && this->pieces[y-1][x].is_void()) {
+            int height_diff = abs(this->board_height[y][x]-this->board_height[y-1][x]);
+            if (height_diff <= 2 && height_diff+1 <= move_left) {
+                valid_mov[y-1][x] = height_diff+1;
+                valid_mov_up = valid_movement(start_x, start_y, x, y-1, move_left-1-height_diff);
+                valid_mov_up[y][x] = 0;
+                add_height(valid_mov_up, size, height_diff+1);
+            } else {
+                valid_mov_up = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+            }
+        } else {
+            valid_mov_up = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        }
+
+        if (this->pieces[start_y][start_x].is_explorer() && x == start_x && y == start_y) {
+            for (int i = -2; i < 3; i++) {
+                for (int j = -2; j < 3; j++) {
+                    if (abs(i)+abs(j) == 2 && y+i >= 0 && y+i < size && x+j >= 0 && x+j < size && this->pieces[y+i][x+j].is_void()) {
+                        valid_mov_explorer[y+i][x+j] = -1; /* Special */
+                    }
+                }
+            }
+        }
+
+        min_matrix(valid_mov, valid_mov_right, size);
+        min_matrix(valid_mov, valid_mov_left, size);
+        min_matrix(valid_mov, valid_mov_down, size);
+        min_matrix(valid_mov, valid_mov_up, size);
+        min_matrix(valid_mov, valid_mov_explorer, size);
+
+        for (int i = 0; i < size; i++) {
+            delete[] valid_mov_explorer[i];
+            delete[] valid_mov_right[i];
+            delete[] valid_mov_left[i];
+            delete[] valid_mov_up[i];
+            delete[] valid_mov_down[i]; 
+        }
+        delete[] valid_mov_explorer;
+        delete[] valid_mov_right;
+        delete[] valid_mov_left;
+        delete[] valid_mov_up;
+        delete[] valid_mov_down;
+
+        valid_mov[start_y][start_x] = size;
+    }
+
+    return valid_mov;
 }
 
 /* EOF */

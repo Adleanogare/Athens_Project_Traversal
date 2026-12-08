@@ -11,6 +11,7 @@ public:
     Sentinel();
     ~Sentinel();
     virtual bool is_sentinel();
+    virtual bool is_void();
 };
 
 Sentinel::Sentinel() {
@@ -24,5 +25,7 @@ Sentinel::Sentinel() {
 Sentinel::~Sentinel() {}
 
 bool Sentinel::is_sentinel() { return true; }
+
+bool Sentinel::is_void() { return false; }
 
 /* EOF */

@@ -11,6 +11,7 @@ public:
     Explorer();
     ~Explorer();
     virtual bool is_explorer();
+    virtual bool is_void();
 };
 
 Explorer::Explorer() {
@@ -24,5 +25,7 @@ Explorer::Explorer() {
 Explorer::~Explorer() {}
 
 bool Explorer::is_explorer() { return true; }
+
+bool Explorer::is_void() { return false; }
 
 /* EOF */
