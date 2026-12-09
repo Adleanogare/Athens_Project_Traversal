@@ -41,6 +41,7 @@ public:
     int** get_pieces_pos_of_player(int);
     Piece get_piece(int, int);
     int compute_strength(int, int, int, bool, int, int);
+    bool valid_attack(int,int,int,int,int);
 };
 
 Map::Map(int size) {
@@ -476,5 +477,42 @@ int Map::compute_strength(int x, int y, int player, bool attacker, int height_ad
 
     return strength;
 }
+
+bool Map::valid_attack(int x, int y, int a, int b, int player) {
+
+    int other_player = 1 - player; /* Player is assumed to be 0 or 1 */
+    int defender_str = compute_strength(a, b, other_player, false, 0, 0);
+
+    Piece save_piece = this->pieces[b][a];
+    this->pieces[b][a] = Piece("Void", ' ',-1 , -1, -1, "Not a piece");
+
+    int** move_map = valid_movement(x, y, x, y, this->pieces[y][x].get_base_mvt());
+
+    if (move_map[b][a] > this->pieces[y][x].get_base_mvt()) {
+        return false;
+    }
+
+    exchange_piece(x, y, a, b);
+
+    int height_advantage = 0;
+    if (this->board_height[y][x] > this->board_height[b][a]) {
+        height_advantage = 1;
+    } else if (this->board_height[y][x] < this->board_height[b][a]) {
+        height_advantage = -1;
+    }
+
+    int attacker_str = compute_strength(a, b, player, true, height_advantage, move_map[b][a]);
+
+    for (int i = 0; i < this->board_size; i++) {
+        delete[] move_map[i];
+    }
+    delete[] move_map;
+
+    exchange_piece(x, y, a, b);
+    this->pieces[b][a] = save_piece;
+
+    return attacker_str >= defender_str;
+}
+
 
 /* EOF */
