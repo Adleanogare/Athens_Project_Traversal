@@ -37,6 +37,10 @@ public:
     void show();
     void invalid_change();
     int** valid_movement(int,int,int,int,int); /* Starting position of the piece */
+    void exchange_piece(int, int, int, int);
+    int** get_pieces_pos_of_player(int);
+    Piece get_piece(int, int);
+    int compute_strength(int, int, int, bool, int, int);
 };
 
 Map::Map(int size) {
@@ -48,7 +52,7 @@ Map::Map(int size) {
         pieces[i] = new Piece[size]();
         for (int j = 0; j < size; j++) {
             board_height[i][j] = -1; //not valid
-            pieces[i][j] = Piece("Void", ' ', -1, -1, "Not a piece");
+            pieces[i][j] = Piece("Void", ' ',-1 , -1, -1, "Not a piece");
         }
     }
 };
@@ -415,6 +419,62 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
     }
 
     return valid_mov;
+}
+
+void Map::exchange_piece(int x1, int y1, int x2, int y2) {
+    Piece temp = this->pieces[y2][x2];
+    this->pieces[y2][x2] = this->pieces[y1][x1];
+    this->pieces[y1][x1] = temp;
+}
+
+int** Map::get_pieces_pos_of_player(int player) {
+    /* matrix of pieces position */
+    int nb_of_pieces = 6;
+    int nb_of_dim = 2;
+    int** pieces_pos = new int*[nb_of_pieces]();
+    for (int i = 0; i < nb_of_pieces; i++) {
+        pieces_pos[i] = new int[nb_of_dim]();
+        for (int j = 0; j < nb_of_dim; j++) {
+            pieces_pos[i][j] = -1; //not valid
+        }
+    }
+
+    int ind = 0;
+    for (int i = 0; i < this->board_size; i++) {
+        for (int j = 0; j < this->board_size; j++) {
+            if (this->pieces[i][j].get_owner() == player) {
+                pieces_pos[ind][0] = j; /* x */
+                pieces_pos[ind][1] = i; /* y */
+                ind += 1;
+            }
+        }
+    }
+
+    return pieces_pos;
+}
+
+Piece Map::get_piece(int x, int y) {
+    return this->pieces[y][x];
+}
+
+int Map::compute_strength(int x, int y, int player, bool attacker, int height_advantage, int move_used) {
+    int strength = get_piece(x, y).get_base_pwr();
+
+    if (attacker) {
+        strength += height_advantage; /* Compute this before hand 0 if none, -1 if lower, +1 if higher */
+        strength += x+1 < this->board_size && !get_piece(x+1, y).is_void() && get_piece(x+1, y).get_owner() == player ? get_piece(x+1, y).get_base_pwr() : 0;
+        strength += x-1 >= 0 && !get_piece(x-1, y).is_void() && get_piece(x-1, y).get_owner() == player ? get_piece(x-1, y).get_base_pwr() : 0;
+        strength += y+1 < this->board_size && !get_piece(x, y+1).is_void() && get_piece(x, y+1).get_owner() == player ? get_piece(x, y+1).get_base_pwr() : 0;
+        strength += y-1 >= 0 && !get_piece(x, y-1).is_void() && get_piece(x, y-1).get_owner() == player ? get_piece(x, y-1).get_base_pwr() : 0;
+        strength += move_used == 4 && get_piece(x, y).is_vanguard() ? 1 : 0; /* The special move */
+    } else {
+        strength += x+1 < this->board_size && !get_piece(x+1, y).is_void() && get_piece(x+1, y).get_owner() == player ? 1 : 0;
+        strength += x-1 >= 0 && !get_piece(x-1, y).is_void() && get_piece(x-1, y).get_owner() == player ? 1 : 0;
+        strength += y+1 < this->board_size && !get_piece(x, y+1).is_void() && get_piece(x, y+1).get_owner() == player ? 1 : 0;
+        strength += y-1 >= 0 && !get_piece(x, y-1).is_void() && get_piece(x, y-1).get_owner() == player ? 1 : 0;
+    }
+
+    return strength;
 }
 
 /* EOF */
