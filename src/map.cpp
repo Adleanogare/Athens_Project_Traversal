@@ -1,5 +1,6 @@
 /* The map class file */
 
+#include <exception>
 #define N 10 /* The basic board size */
 
 #include "tools.cpp"
@@ -9,11 +10,12 @@
 #include "pieces/vanguard.cpp"
 
 #include <cstdlib> // TODO : Might need to change later with an home made random function
-#include <ctime> /* Time to work */
 #include <stdexcept>
 #include <iostream>
 
 class Map {
+    public : static inline int nb = 0;
+    int id;
     int board_size;
     int** board_height; /* We will take 0 as the minimum height */
     Piece** pieces; /* Might be changed later to a piece type (first change done) */
@@ -38,13 +40,20 @@ public:
     void invalid_change();
     int** valid_movement(int,int,int,int,int); /* Starting position of the piece */
     void exchange_piece(int, int, int, int);
+    int nb_of_pieces_of_player(int);
     int** get_pieces_pos_of_player(int);
     Piece get_piece(int, int);
     int compute_strength(int, int, int, bool, int, int);
     bool valid_attack(int,int,int,int,int);
+    void dumb_ai_play(int);
+    void put_Piece(Piece,int,int);
 };
 
 Map::Map(int size) {
+    id = nb;
+    // std::cout << "Created map " << id << std::endl;
+    nb += 1;
+
     board_size = size;
     board_height = new int*[size]();
     pieces = new Piece*[size]();
@@ -59,6 +68,7 @@ Map::Map(int size) {
 };
 
 Map::~Map() {
+    //std::cout << "Destroy a Map " << id << std::endl;
     for (int i = 0; i < board_size; i++) {
         delete[] board_height[i];
         delete[] pieces[i]; 
@@ -113,7 +123,6 @@ void Map::invalid_change() {
 }
 
 void Map::fully_random_generation(int max_height) {
-    std::srand(std::time(nullptr)); // Graine avec le temps actuel
     for (int i = 0; i < this->board_size; i++) {
         for (int j = 0; j < this->board_size; j++) {
             this->board_height[i][j] = std::rand() % max_height;
@@ -134,7 +143,6 @@ void Map::fully_random_valid_generation(int max_height, int max_attempt) {
 }
 
 void Map::spread_generation(int max_height) {
-    std::srand(std::time(nullptr)); // Graine avec le temps actuel
 
     this->board_height[0][0] = std::rand() % max_height;
     for (int i = 1; i < this->board_size; i++) {
@@ -189,6 +197,8 @@ Map Map::rotate(bool clockwise) {
 
     Map rotated = Map(size);
 
+    std::cout << "Rotated map" << std::endl;
+
     for (int i = 0; i < size; i++) {
         for (int j = 0; j < size; j++) {
             if (clockwise) {
@@ -226,11 +236,11 @@ Map Map::horizontal_sym(bool top_over_bottom) {
 }
 
 Map Map::vertical_sym(bool left_over_right) {
-    return this->rotate(left_over_right).horizontal_sym().rotate(!left_over_right);
+    return rotate(left_over_right).horizontal_sym().rotate(!left_over_right);
 }
 
 Map Map::plus_sym() {
-    return this->horizontal_sym().vertical_sym();
+    return horizontal_sym().vertical_sym();
 }
 
 Map Map::asc_sym(bool top_left_over) {
@@ -255,11 +265,16 @@ Map Map::asc_sym(bool top_left_over) {
 }
 
 Map Map::desc_sym(bool top_right_over) {
-    return this->rotate(!top_right_over).asc_sym().rotate(top_right_over);
+    Map t1 = this->rotate(!top_right_over);
+    Map t2 = t1.asc_sym();
+    Map final = t2.rotate(top_right_over);
+    return final;
 }
 
 Map Map::cross_sym() {
-    return this->asc_sym().desc_sym(false);
+    Map temp = this->asc_sym();
+    Map final = temp.desc_sym(false);
+    return final;
 }
 
 char* Map::to_string() {
@@ -305,7 +320,9 @@ char* Map::to_string() {
 }
 
 void Map::show() {
-    std::cout << this->to_string() << std::endl;
+    char* s = to_string();
+    std::cout << s << std::endl;
+    delete[] s;
 }
 
 int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left) {
@@ -325,7 +342,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
 
     if (move_left > 0) {
 
-        int** valid_mov_explorer = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
+        int** valid_mov_explorer; /* Used to get a matrix fast */
         int** valid_mov_right;
         int** valid_mov_left;
         int** valid_mov_up;
@@ -345,6 +362,12 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
             valid_mov_right = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
         }
 
+        min_matrix(valid_mov, valid_mov_right, size);
+        for (int i = 0; i < size; i++) {
+            delete[] valid_mov_right[i];
+        }
+        delete[] valid_mov_right;
+
         if (x-1 >= 0 && (start_x != x-1 || start_y != y) && this->pieces[y][x-1].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y][x-1]);
             if (height_diff <= 2 && height_diff+1 <= move_left) {
@@ -358,6 +381,12 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
         } else {
             valid_mov_left = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
         }
+
+        min_matrix(valid_mov, valid_mov_left, size);
+        for (int i = 0; i < size; i++) {
+            delete[] valid_mov_left[i];
+        }
+        delete[] valid_mov_left;
         
         if (y+1 < size && (start_x != x || start_y != y+1) && this->pieces[y+1][x].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y+1][x]);
@@ -373,6 +402,12 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
             valid_mov_down = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
         }
 
+        min_matrix(valid_mov, valid_mov_down, size);
+        for (int i = 0; i < size; i++) {
+            delete[] valid_mov_down[i]; 
+        }
+        delete[] valid_mov_down;
+
         if (y-1 >= 0 && (start_x != x || start_y != y-1) && this->pieces[y-1][x].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y-1][x]);
             if (height_diff <= 2 && height_diff+1 <= move_left) {
@@ -387,7 +422,14 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
             valid_mov_up = valid_movement(-1, -1, -1, -1, -1); /* Used to get a matrix fast */
         }
 
+        min_matrix(valid_mov, valid_mov_up, size);
+        for (int i = 0; i < size; i++) {
+            delete[] valid_mov_up[i];
+        }
+        delete[] valid_mov_up;
+
         if (this->pieces[start_y][start_x].is_explorer() && x == start_x && y == start_y) {
+            valid_mov_explorer = valid_movement(-1, -1, -1, -1, -1);
             for (int i = -2; i < 3; i++) {
                 for (int j = -2; j < 3; j++) {
                     if (abs(i)+abs(j) == 2 && y+i >= 0 && y+i < size && x+j >= 0 && x+j < size && this->pieces[y+i][x+j].is_void()) {
@@ -395,26 +437,12 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
                     }
                 }
             }
+            min_matrix(valid_mov, valid_mov_explorer, size);
+            for (int i = 0; i < size; i++) {
+                delete[] valid_mov_explorer[i];
+            }
+            delete[] valid_mov_explorer;
         }
-
-        min_matrix(valid_mov, valid_mov_right, size);
-        min_matrix(valid_mov, valid_mov_left, size);
-        min_matrix(valid_mov, valid_mov_down, size);
-        min_matrix(valid_mov, valid_mov_up, size);
-        min_matrix(valid_mov, valid_mov_explorer, size);
-
-        for (int i = 0; i < size; i++) {
-            delete[] valid_mov_explorer[i];
-            delete[] valid_mov_right[i];
-            delete[] valid_mov_left[i];
-            delete[] valid_mov_up[i];
-            delete[] valid_mov_down[i]; 
-        }
-        delete[] valid_mov_explorer;
-        delete[] valid_mov_right;
-        delete[] valid_mov_left;
-        delete[] valid_mov_up;
-        delete[] valid_mov_down;
 
         valid_mov[start_y][start_x] = size;
     }
@@ -428,14 +456,25 @@ void Map::exchange_piece(int x1, int y1, int x2, int y2) {
     this->pieces[y1][x1] = temp;
 }
 
+int Map::nb_of_pieces_of_player(int player) {
+    int cnt = 0;
+    for (int i = 0; i < this->board_size; i++) {
+        for (int j = 0; j < this->board_size; j++) {
+            if (this->pieces[i][j].get_owner() == player) {
+                cnt += 1;
+            }
+        }
+    }
+    return cnt;
+}
+
 int** Map::get_pieces_pos_of_player(int player) {
     /* matrix of pieces position */
-    int nb_of_pieces = 6;
-    int nb_of_dim = 2;
+    int nb_of_pieces = nb_of_pieces_of_player(player);
     int** pieces_pos = new int*[nb_of_pieces]();
     for (int i = 0; i < nb_of_pieces; i++) {
-        pieces_pos[i] = new int[nb_of_dim]();
-        for (int j = 0; j < nb_of_dim; j++) {
+        pieces_pos[i] = new int[2]();
+        for (int j = 0; j < 2; j++) {
             pieces_pos[i][j] = -1; //not valid
         }
     }
@@ -489,6 +528,13 @@ bool Map::valid_attack(int x, int y, int a, int b, int player) {
     int** move_map = valid_movement(x, y, x, y, this->pieces[y][x].get_base_mvt());
 
     if (move_map[b][a] > this->pieces[y][x].get_base_mvt()) {
+        this->pieces[b][a] = save_piece;
+
+        for (int i = 0; i < this->board_size; i++) {
+            delete[] move_map[i];
+        }
+        delete[] move_map;
+
         return false;
     }
 
@@ -514,5 +560,77 @@ bool Map::valid_attack(int x, int y, int a, int b, int player) {
     return attacker_str >= defender_str;
 }
 
+void Map::dumb_ai_play(int player) {
+    int nb_of_pieces = nb_of_pieces_of_player(player);
+    int** playable_piece = get_pieces_pos_of_player(player);
+
+    int ennemy = 1-player; /* assuming player = 0 or 1 */
+    int nb_of_pieces_ennemy = nb_of_pieces_of_player(ennemy);
+    int** ennemy_pieces = get_pieces_pos_of_player(ennemy);
+
+    int play_piece = randint(0, nb_of_pieces-1);
+
+    int x = playable_piece[play_piece][0]; 
+    int y = playable_piece[play_piece][1];
+
+    int a = -1;
+    int b = -1;
+
+    for (int i = 0; i < nb_of_pieces_ennemy; i++) {
+        if (valid_attack(x, y, ennemy_pieces[i][0], ennemy_pieces[i][1], player)) {
+            a = ennemy_pieces[i][0];
+            b = ennemy_pieces[i][1];
+        }
+    }
+
+    if (a != -1 && b != -1) { /* attack ! */
+        this->pieces[b][a] = Piece("Void", ' ',-1 , -1, -1, "Not a piece");
+        exchange_piece(x, y, a, b);
+    } else {
+
+        int** valid_mov = valid_movement(x, y, x, y, this->pieces[y][x].get_base_mvt());
+
+        a = randint(0, this->board_size-1);
+        b = randint(0, this->board_size-1);
+
+        for (int i = 0; i < 100000 && valid_mov[b][a] >= this->board_size; i++ ) {
+            a = randint(0, this->board_size-1);
+            b = randint(0, this->board_size-1);
+        }
+
+        if (valid_mov[b][a] >= this->board_size) {
+            std::cout << b << " " << a << " " << valid_mov[b][a] << std::endl;
+            for (int i = 0; i < 10; i++) {
+                for (int j = 0; j < 10; j++) {
+                    std::cout << valid_mov[i][j] << "|" ;
+                }
+                std::cout << std::endl;
+            }
+            throw std::exception();
+        }
+
+        exchange_piece(x, y, a, b);
+
+        for (int i = 0; i < this->board_size; i++) {
+            delete[] valid_mov[i];
+        }
+        delete[] valid_mov;
+    }
+
+    for (int i = 0; i < nb_of_pieces; i++) {
+        delete[] playable_piece[i];
+    }
+    delete[] playable_piece;
+
+    for (int i = 0; i < nb_of_pieces_ennemy; i++) {
+        delete[] ennemy_pieces[i];
+    }
+    delete[] ennemy_pieces;
+
+}
+
+void Map::put_Piece(Piece piece, int x, int y) {
+    this->pieces[y][x] = piece;
+}
 
 /* EOF */

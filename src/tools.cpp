@@ -1,5 +1,7 @@
 /* A tool file for the project */
 
+#include <cstdlib>
+
 template<typename T>
 T absolute (T a) {
     if (a < 0) 
@@ -27,6 +29,11 @@ void min_matrix(int** m1, int** m2, int n) {
             }
         }
     }
+}
+
+int randint(int a, int b) {
+    /* Random number between a and b included */
+    return std::rand() % (b-a+1) + a;
 }
 
 /* EOF */
