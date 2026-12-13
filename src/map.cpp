@@ -45,7 +45,7 @@ public:
     void set_piece(Piece*, int, int);
     int compute_strength(int, int, int, bool, int, int);
     bool valid_attack(int,int,int,int,int);
-    void dumb_ai_play(int);
+    //void dumb_ai_play(int);
     void init_Pieces();
     void player_turn(int);
 };
