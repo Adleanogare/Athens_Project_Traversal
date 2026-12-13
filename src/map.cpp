@@ -43,6 +43,7 @@ public:
     int nb_of_pieces_of_player(int);
     int** get_pieces_pos_of_player(int);
     Piece get_piece(int, int);
+    void set_piece(Piece, int, int);
     int compute_strength(int, int, int, bool, int, int);
     bool valid_attack(int,int,int,int,int);
     void dumb_ai_play(int);
@@ -514,6 +515,10 @@ int** Map::get_pieces_pos_of_player(int player) {
 
 Piece Map::get_piece(int x, int y) {
     return this->pieces[y][x];
+}
+
+void Map::set_piece(Piece piece, int x, int y) {
+    this->pieces[y][x] = piece;
 }
 
 int Map::compute_strength(int x, int y, int player, bool attacker, int height_advantage, int move_used) {
