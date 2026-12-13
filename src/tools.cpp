@@ -47,4 +47,10 @@ void free_matrix(T** matrix, int n) {
 }
 
 
+template<typename T>
+bool in_square_matrix(T x, T y, T size) {
+    return 0 <= x && x < size && 0 <= y && y < size;
+}
+
+
 /* EOF */
