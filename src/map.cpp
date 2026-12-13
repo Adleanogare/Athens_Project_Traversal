@@ -437,7 +437,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
             for (int i = -2; i < 3; i++) {
                 for (int j = -2; j < 3; j++) {
                     if (abs(i)+abs(j) == 2 && y+i >= 0 && y+i < size && x+j >= 0 && x+j < size && this->pieces[y+i][x+j].is_void()) {
-                        valid_mov_explorer[y+i][x+j] = -1; /* Special */
+                        valid_mov_explorer[y+i][x+j] = 5; /* Special */
                     }
                 }
             }
