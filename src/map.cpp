@@ -73,12 +73,8 @@ Map::Map(int size) {
 
 Map::~Map() {
     //std::cout << "Destroy a Map " << id << std::endl;
-    for (int i = 0; i < board_size; i++) {
-        delete[] board_height[i];
-        delete[] pieces[i]; 
-    }
-    delete[] board_height;
-    delete[] pieces;
+    free_matrix(board_height, board_size);
+    free_matrix(pieces, board_size);
 }
 
 bool Map::is_valid() {
@@ -383,10 +379,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
         }
 
         min_matrix(valid_mov, valid_mov_right, size);
-        for (int i = 0; i < size; i++) {
-            delete[] valid_mov_right[i];
-        }
-        delete[] valid_mov_right;
+        free_matrix(valid_mov_right, size);
 
         if (x-1 >= 0 && (start_x != x-1 || start_y != y) && this->pieces[y][x-1].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y][x-1]);
@@ -403,10 +396,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
         }
 
         min_matrix(valid_mov, valid_mov_left, size);
-        for (int i = 0; i < size; i++) {
-            delete[] valid_mov_left[i];
-        }
-        delete[] valid_mov_left;
+        free_matrix(valid_mov_left, size);
         
         if (y+1 < size && (start_x != x || start_y != y+1) && this->pieces[y+1][x].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y+1][x]);
@@ -423,10 +413,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
         }
 
         min_matrix(valid_mov, valid_mov_down, size);
-        for (int i = 0; i < size; i++) {
-            delete[] valid_mov_down[i]; 
-        }
-        delete[] valid_mov_down;
+        free_matrix(valid_mov_down, size);
 
         if (y-1 >= 0 && (start_x != x || start_y != y-1) && this->pieces[y-1][x].is_void()) {
             int height_diff = abs(this->board_height[y][x]-this->board_height[y-1][x]);
@@ -443,10 +430,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
         }
 
         min_matrix(valid_mov, valid_mov_up, size);
-        for (int i = 0; i < size; i++) {
-            delete[] valid_mov_up[i];
-        }
-        delete[] valid_mov_up;
+        free_matrix(valid_mov_up, size);
 
         if (this->pieces[start_y][start_x].is_explorer() && x == start_x && y == start_y) {
             valid_mov_explorer = valid_movement(-1, -1, -1, -1, -1);
@@ -458,10 +442,7 @@ int** Map::valid_movement(int start_x, int start_y, int x, int y, int move_left)
                 }
             }
             min_matrix(valid_mov, valid_mov_explorer, size);
-            for (int i = 0; i < size; i++) {
-                delete[] valid_mov_explorer[i];
-            }
-            delete[] valid_mov_explorer;
+            free_matrix(valid_mov_explorer, size);
         }
 
         valid_mov[start_y][start_x] = size;
@@ -554,10 +535,7 @@ bool Map::valid_attack(int x, int y, int a, int b, int player) {
     if (move_map[b][a] > this->pieces[y][x].get_base_mvt()) {
         this->pieces[b][a] = save_piece;
 
-        for (int i = 0; i < this->board_size; i++) {
-            delete[] move_map[i];
-        }
-        delete[] move_map;
+        free_matrix(move_map, this->board_size);
 
         return false;
     }
@@ -573,10 +551,7 @@ bool Map::valid_attack(int x, int y, int a, int b, int player) {
 
     int attacker_str = compute_strength(a, b, player, true, height_advantage, move_map[b][a]);
 
-    for (int i = 0; i < this->board_size; i++) {
-        delete[] move_map[i];
-    }
-    delete[] move_map;
+    free_matrix(move_map, this->board_size);
 
     exchange_piece(x, y, a, b);
     this->pieces[b][a] = save_piece;
@@ -635,22 +610,11 @@ void Map::dumb_ai_play(int player) {
 
         exchange_piece(x, y, a, b);
 
-        for (int i = 0; i < this->board_size; i++) {
-            delete[] valid_mov[i];
-        }
-        delete[] valid_mov;
+        free_matrix(valid_mov, this->board_size);
     }
 
-    for (int i = 0; i < nb_of_pieces; i++) {
-        delete[] playable_piece[i];
-    }
-    delete[] playable_piece;
-
-    for (int i = 0; i < nb_of_pieces_ennemy; i++) {
-        delete[] ennemy_pieces[i];
-    }
-    delete[] ennemy_pieces;
-
+    free_matrix(playable_piece, nb_of_pieces);
+    free_matrix(ennemy_pieces, nb_of_pieces_ennemy);
 }
 
 void Map::put_Piece(Piece piece, int x, int y) {

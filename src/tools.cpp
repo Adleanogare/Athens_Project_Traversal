@@ -36,4 +36,15 @@ int randint(int a, int b) {
     return std::rand() % (b-a+1) + a;
 }
 
+
+template<typename T>
+void free_matrix(T** matrix, int n) {
+    /* matrix with n rows */
+    for (int i = 0; i < n; i++) {
+        delete[] matrix[i];
+    }
+    delete[] matrix;
+}
+
+
 /* EOF */
