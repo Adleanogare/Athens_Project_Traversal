@@ -47,6 +47,9 @@ public:
     bool valid_attack(int,int,int,int,int);
     void dumb_ai_play(int);
     void put_Piece(Piece,int,int);
+    void init_Pieces();
+    void player_turn(int);
+    int winner_check(int, int);
 };
 
 Map::Map(int size) {
@@ -279,41 +282,57 @@ Map Map::cross_sym() {
 
 char* Map::to_string() {
     /* In the form of :
-    |---|'\n' : 1 '|' + '---|'*size + 1 '\n' for a line 
-    |# 1|'\n' : * 1 + line*2
-    |---|'\0' + 1 '\0'
+        A
+      |---|'\n' : 1 '|' + '---|'*size + 1 '\n' for a line + 1
+    A |# 1|'\n' : * 1 + line*2 + 1
+      |---|'\0' + 1 '\0'
 
     Assuming a bounded height of 9, else height will overflow with other ascii characters.
     */
 
     int size = this->board_size;
-    int size_M = (1+2*size);
-    int size_N = 2 * size_M; 
+    int size_M = 2 + 2*size;
+    int size_N = 3 + 4*size; 
 
     char* map_str = new char[size_N*size_M]();
 
     for (int i = 0; i < size; i++) {
-        map_str[size_N*(2*i+1)] = '|';
-        map_str[size_N*(2*(i+1))] = '|';
-        map_str[size_N*(2*i+1)-1] = '\n';
-        map_str[size_N*(2*(i+1))-1] = '\n';
-        map_str[1+4*i + size_N*(size_M - 1)] = '-';
-        map_str[2+4*i + size_N*(size_M - 1)] = '-';
-        map_str[3+4*i + size_N*(size_M - 1)] = '-';
-        map_str[4+4*i + size_N*(size_M - 1)] = '|';
+        char c = 'A' + i;
+
+        map_str[size_N*(2*i+2)+1] = '|';
+        map_str[size_N*(2*(i+1)+1)+1] = '|';
+        map_str[size_N*(2*i+2)-1] = '\n';
+        map_str[size_N*(2*(i+1)+1)-1] = '\n';
+        map_str[size_N*(2*i+1)] = '-';
+        map_str[size_N*(2*(i+1))] = c;
+
+        map_str[1+4*i + size_N*(size_M - 1) + 1] = '-';
+        map_str[2+4*i + size_N*(size_M - 1) + 1] = '-';
+        map_str[3+4*i + size_N*(size_M - 1) + 1] = '-';
+        map_str[4+4*i + size_N*(size_M - 1) + 1] = '|';
+
+        map_str[1+4*i+1] = ' ';
+        map_str[2+4*i+1] = c;
+        map_str[3+4*i+1] = ' ';
+        map_str[4+4*i+1] = '|';
+
         for (int j = 0; j < size; j++) {
-            map_str[1+4*j + size_N*2*i] = '-';
-            map_str[2+4*j + size_N*2*i] = '-';
-            map_str[3+4*j + size_N*2*i] = '-';
-            map_str[4+4*j + size_N*2*i] = '|';
-            map_str[1+4*j + size_N*(2*i+1)] = pieces[i][j].get_model();
-            map_str[2+4*j + size_N*(2*i+1)] = ' ';
-            map_str[3+4*j + size_N*(2*i+1)] = this->board_height[i][j] + 48; // In ascii '0' = 0 + 48
-            map_str[4+4*j + size_N*(2*i+1)] = '|';
+            map_str[1+4*j + size_N*(2*i+1) + 1] = '-';
+            map_str[2+4*j + size_N*(2*i+1) + 1] = '-';
+            map_str[3+4*j + size_N*(2*i+1) + 1] = '-';
+            map_str[4+4*j + size_N*(2*i+1) + 1] = '|';
+            map_str[1+4*j + size_N*(2*i+2) + 1] = pieces[i][j].get_model();
+            map_str[2+4*j + size_N*(2*i+2) + 1] = ' ';
+            map_str[3+4*j + size_N*(2*i+2) + 1] = this->board_height[i][j] + 48; // In ascii '0' = 0 + 48
+            map_str[4+4*j + size_N*(2*i+2) + 1] = '|';
         }
     }
 
-    map_str[0] = '|';
+    map_str[0] = ' ';
+    map_str[1] = '|';
+    map_str[size_N-1] = '\n';
+    map_str[size_N*(size_M-1)] = '-';
+    map_str[size_N+1] = '|';
     map_str[size_N*size_M-1] = '\0';
 
     return map_str;
@@ -631,6 +650,26 @@ void Map::dumb_ai_play(int player) {
 
 void Map::put_Piece(Piece piece, int x, int y) {
     this->pieces[y][x] = piece;
+}
+
+void Map::init_Pieces() {
+    /* Assuming 10 and ... */
+    /* Player 0 is bottom */
+
+    put_Piece(Sentinel(0), 2, 9);
+    put_Piece(Vanguard(0), 3, 9);
+    put_Piece(Explorer(0), 4, 9);
+    put_Piece(Explorer(0), 5, 9);
+    put_Piece(Vanguard(0), 6, 9);
+    put_Piece(Sentinel(0), 7, 9);
+
+    put_Piece(Sentinel(1), 2, 0);
+    put_Piece(Vanguard(1), 3, 0);
+    put_Piece(Explorer(1), 4, 0);
+    put_Piece(Explorer(1), 5, 0);
+    put_Piece(Vanguard(1), 6, 0);
+    put_Piece(Sentinel(1), 7, 0);
+
 }
 
 /* EOF */
